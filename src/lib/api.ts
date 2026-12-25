@@ -13,7 +13,7 @@ type TokenResponse = {
   value?: string;
   antiForgeryToken?: string;
   requestToken?: string;
-  requestVerificationToken?: string;
+  requestVerificationToken?: string;\n  antiForgeryTokenValue?: string;\n  tokenValue?: string;
   data?: unknown;
 };
 
@@ -44,12 +44,23 @@ function findToken(value: unknown): string | null {
   const direct = [
     body.requestVerificationToken,
     body.antiForgeryToken,
+    body.antiForgeryTokenValue,
     body.requestToken,
+    body.tokenValue,
     body.token,
     body.value,
   ].find((item): item is string => typeof item === 'string' && item.length > 0);
 
   if (direct) return direct;
+
+  // Also accept differently-cased ASP.NET response property names.
+  for (const [key, nestedValue] of Object.entries(value)) {
+    if (/^(antiforgerytokenvalue|antiforgerytoken|requestverificationtoken|requesttoken|tokenvalue|token)$/i.test(key)) {
+      const token = findToken(nestedValue);
+      if (token) return token;
+    }
+  }
+
   return findToken(body.data);
 }
 
