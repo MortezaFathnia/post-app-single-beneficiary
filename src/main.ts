@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 
@@ -34,6 +34,28 @@ const createWindow = () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  // Electron's security warning checks the document response policy.
+  // Set CSP on the main-frame response so it applies in development and packaged builds.
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    if (details.resourceType !== 'mainFrame') {
+      callback({ responseHeaders: details.responseHeaders });
+      return;
+    }
+
+    const responseHeaders = { ...details.responseHeaders };
+    for (const headerName of Object.keys(responseHeaders)) {
+      if (headerName.toLowerCase() === 'content-security-policy') {
+        delete responseHeaders[headerName];
+      }
+    }
+
+    responseHeaders['Content-Security-Policy'] = [
+      "default-src 'self'; script-src 'self' http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://localhost:* https://localhost:* ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
+    ];
+
+    callback({ responseHeaders });
+  });
+
   createWindow();
 
   // On OS X it's common to re-create a window in the app when the
