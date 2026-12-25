@@ -23,7 +23,7 @@ let antiForgeryToken: string | null = null;
 let tokenRequest: Promise<string> | null = null;
 
 export function apiUrl(path: string): string {
-  const base = API_BASE_URL.replace(/\\/+$/, '');
+  const base = API_BASE_URL.replace(/\/+$/, '');
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${base}${normalizedPath}`;
 }
