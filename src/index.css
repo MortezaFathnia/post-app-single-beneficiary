@@ -1,10 +1,17 @@
+@font-face {
+  font-family: Vazirmatn;
+  src: local("Vazirmatn"), local("Vazirmatn Regular");
+  font-style: normal;
+  font-weight: 100 900;
+}
 :root {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Vazirmatn, Tahoma, Arial, sans-serif;
   color: #172033;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
+html { direction: rtl; }
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -46,17 +53,16 @@ body {
 .eyebrow {
   margin: 26px 0 8px;
   color: #175cd3;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: .2em;
 }
-h1 { margin: 0; color: #14213a; font-size: 30px; letter-spacing: -.04em; }
-.subtitle { margin: 10px 0 30px; color: #718096; font-size: 14px; line-height: 1.6; }
+h1 { margin: 0; color: #14213a; font-size: 28px; }
+.subtitle { margin: 10px 0 30px; color: #718096; font-size: 14px; line-height: 1.9; }
 .login-form { display: grid; gap: 10px; }
 .login-form label { margin-top: 8px; color: #344054; font-size: 13px; font-weight: 650; }
 .login-form input {
   width: 100%; padding: 13px 14px; border: 1px solid #d7deea; border-radius: 10px;
-  outline: none; background: #fff; color: #172033; font: inherit;
+  outline: none; background: #fff; color: #172033; font: inherit; text-align: right;
 }
 .login-form input:focus { border-color: #3678e5; box-shadow: 0 0 0 3px rgba(54,120,229,.13); }
 .login-form button {
@@ -65,7 +71,7 @@ h1 { margin: 0; color: #14213a; font-size: 30px; letter-spacing: -.04em; }
 }
 .login-form button:hover:not(:disabled) { background: #124cae; }
 .login-form button:disabled { opacity: .65; cursor: wait; }
-.form-status { min-height: 22px; margin: 8px 0 0; color: #667085; font-size: 13px; line-height: 1.5; }
+.form-status { min-height: 24px; margin: 8px 0 0; color: #667085; font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
 .form-status.success { color: #16804a; }
 .form-status.error { color: #c43232; }
 .footer-note { margin: 22px 0 0; color: #98a2b3; font-size: 12px; }
