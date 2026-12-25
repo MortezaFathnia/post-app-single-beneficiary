@@ -4,29 +4,29 @@ import { apiRequest, LOGIN_PATH } from './lib/api';
 const app = document.querySelector<HTMLDivElement>('#app');
 
 if (!app) {
-  throw new Error('Unable to find the application root.');
+  throw new Error('ریشه برنامه پیدا نشد.');
 }
 
 app.innerHTML = `
-  <main class="login-shell">
-    <section class="login-card">
-      <div class="brand-mark">D</div>
-      <p class="eyebrow">DORNA</p>
-      <h1>Welcome back</h1>
-      <p class="subtitle">Sign in to continue to your workspace.</p>
+  <main class="login-shell" dir="rtl" lang="fa">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="brand-mark" aria-hidden="true">د</div>
+      <p class="eyebrow">درنا</p>
+      <h1 id="login-title">ورود به سامانه</h1>
+      <p class="subtitle">برای ادامه، نام کاربری و رمز عبور خود را وارد کنید.</p>
 
       <form id="login-form" class="login-form">
-        <label for="username">Username</label>
-        <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter your username" required />
+        <label for="username">نام کاربری</label>
+        <input id="username" name="username" type="text" autocomplete="username" placeholder="نام کاربری خود را وارد کنید" required />
 
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        <label for="password">رمز عبور</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="رمز عبور خود را وارد کنید" required />
 
-        <button id="login-button" type="submit">Sign in</button>
+        <button id="login-button" type="submit">ورود</button>
         <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
       </form>
     </section>
-    <p class="footer-note">Secure access · Dorna</p>
+    <p class="footer-note">دسترسی امن · سامانه درنا</p>
   </main>
 `;
 
@@ -41,8 +41,8 @@ form.addEventListener('submit', async (event) => {
   const password = String(data.get('password') ?? '');
 
   button.disabled = true;
-  button.textContent = 'Signing in…';
-  status.textContent = 'Connecting securely…';
+  button.textContent = 'در حال ورود…';
+  status.textContent = 'در حال برقراری ارتباط امن…';
   status.className = 'form-status';
 
   try {
@@ -53,32 +53,29 @@ form.addEventListener('submit', async (event) => {
 
     const responseText = await response.text();
     let message = responseText;
-    let result: unknown = null;
 
     if (responseText) {
       try {
-        result = JSON.parse(responseText);
+        const result: unknown = JSON.parse(responseText);
         if (result && typeof result === 'object' && 'message' in result && typeof result.message === 'string') {
           message = result.message;
         }
       } catch {
-        // Keep a plain-text server response.
+        // پاسخ متنی ساده سرور بدون تغییر نمایش داده می‌شود.
       }
     }
 
     if (!response.ok) {
-      throw new Error(message || `Sign in failed (HTTP ${response.status}).`);
+      throw new Error(message || `ورود ناموفق بود (کد ${response.status}).`);
     }
 
-    status.textContent = message || 'Signed in successfully.';
+    status.textContent = message || 'ورود با موفقیت انجام شد.';
     status.classList.add('success');
-    // The API response can be used to route to the authenticated home screen
-    // once the server's successful-login response contract is confirmed.
   } catch (error) {
-    status.textContent = error instanceof Error ? error.message : 'Unable to connect to the server.';
+    status.textContent = error instanceof Error ? error.message : 'ارتباط با سرور برقرار نشد.';
     status.classList.add('error');
   } finally {
     button.disabled = false;
-    button.textContent = 'Sign in';
+    button.textContent = 'ورود';
   }
 });
