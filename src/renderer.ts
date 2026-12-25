@@ -10,8 +10,8 @@ if (!app) {
 app.innerHTML = `
   <main class="login-shell" dir="rtl" lang="fa">
     <section class="login-card" aria-labelledby="login-title">
-      <div class="brand-mark" aria-hidden="true">د</div>
-      <p class="eyebrow">درنا</p>
+      <div class="brand-mark" aria-hidden="true">ذ</div>
+      <p class="eyebrow">سامانه ذینفع واحد</p>
       <h1 id="login-title">ورود به سامانه</h1>
       <p class="subtitle">برای ادامه، نام کاربری و رمز عبور خود را وارد کنید.</p>
 
@@ -26,7 +26,7 @@ app.innerHTML = `
         <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
       </form>
     </section>
-    <p class="footer-note">دسترسی امن · سامانه درنا</p>
+    <p class="footer-note">دسترسی امن · سامانه ذینفع واحد</p>
   </main>
 `;
 
