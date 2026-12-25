@@ -13,7 +13,9 @@ type TokenResponse = {
   value?: string;
   antiForgeryToken?: string;
   requestToken?: string;
-  requestVerificationToken?: string;\n  antiForgeryTokenValue?: string;\n  tokenValue?: string;
+  requestVerificationToken?: string;
+  antiForgeryTokenValue?: string;
+  tokenValue?: string;
   data?: unknown;
 };
 
