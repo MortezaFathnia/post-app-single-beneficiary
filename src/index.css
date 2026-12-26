@@ -77,3 +77,55 @@ h1 { margin: 0; color: #14213a; font-size: 28px; }
 .form-status.error { color: #c43232; }
 .footer-note { margin: 22px 0 0; color: #98a2b3; font-size: 12px; }
 @media (max-width: 480px) { .login-card { padding: 30px 24px; } }
+
+
+/* Customer lookup workspace */
+.workspace { min-height: 100vh; background: #f3f6fb; color: #172033; }
+.app-header { min-height: 76px; padding: 14px 5%; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #164b69; color: #fff; box-shadow: 0 3px 14px rgba(20,45,70,.12); }
+.header-brand { display: flex; align-items: center; gap: 12px; }
+.header-brand strong, .header-brand small { display: block; }
+.header-brand strong { font-size: 16px; }
+.header-brand small { margin-top: 3px; color: #c9dce8; font-size: 12px; }
+.brand-mark.small { width: 40px; height: 40px; border-radius: 12px; background: #fff; color: #175cd3; font-size: 22px; }
+.button { padding: 9px 18px; border: 0; border-radius: 9px; font: inherit; cursor: pointer; }
+.button-light { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+.lookup-panel, .results-section { width: min(94%, 1440px); margin: 28px auto; }
+.lookup-panel { padding: 26px 30px; border: 1px solid #e4eaf2; border-radius: 16px; background: #fff; box-shadow: 0 8px 30px rgba(25,48,80,.05); }
+.section-heading h1 { margin: 0; font-size: 23px; }
+.section-heading .eyebrow { margin: 0 0 6px; }
+.section-heading .subtitle { margin: 7px 0 18px; }
+.lookup-form { display: flex; align-items: end; gap: 12px; max-width: 760px; }
+.field-grow { flex: 1; display: grid; gap: 8px; }
+.field-grow label { color: #344054; font-size: 13px; font-weight: 700; }
+.field-grow input { width: 100%; padding: 13px 14px; border: 1px solid #d7deea; border-radius: 9px; background: #fff; font: inherit; text-align: right; outline: none; }
+.field-grow input:focus { border-color: #3678e5; box-shadow: 0 0 0 3px rgba(54,120,229,.13); }
+.lookup-form button { min-width: 118px; padding: 13px 22px; border: 0; border-radius: 9px; background: #175cd3; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.lookup-form button:disabled { opacity: .65; cursor: wait; }
+.customer-summary, .table-card { margin-bottom: 20px; padding: 22px; border: 1px solid #e4eaf2; border-radius: 14px; background: #fff; box-shadow: 0 6px 24px rgba(25,48,80,.04); }
+.summary-title, .table-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.summary-title h2, .table-heading h2 { margin: 0; font-size: 17px; }
+.result-count { padding: 5px 11px; border-radius: 20px; background: #eef5ff; color: #175cd3; font-size: 12px; }
+.customer-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 16px; }
+.customer-detail { padding: 12px 14px; border: 1px solid #edf0f5; border-radius: 9px; background: #fafbfd; }
+.customer-detail span, .customer-detail strong { display: block; }
+.customer-detail span { color: #7a8798; font-size: 12px; }
+.customer-detail strong { margin-top: 5px; color: #26364d; font-size: 13px; overflow-wrap: anywhere; }
+.table-heading { margin-bottom: 16px; }
+.table-heading p { margin: 4px 0 0; color: #8792a2; font-size: 12px; }
+.table-scroll { width: 100%; overflow: auto; }
+.table-scroll table { width: 100%; min-width: 1100px; border-collapse: separate; border-spacing: 0; font-size: 12px; white-space: nowrap; }
+.table-scroll th { padding: 13px 12px; background: #f1f3f6; color: #536174; font-weight: 700; text-align: center; border-top: 1px solid #e5e9ef; border-bottom: 1px solid #e5e9ef; }
+.table-scroll th:first-child { border-radius: 0 8px 0 0; }
+.table-scroll th:last-child { border-radius: 8px 0 0 0; }
+.table-scroll td { padding: 13px 12px; text-align: center; border-bottom: 1px solid #edf0f4; color: #344054; }
+.table-scroll tbody tr:hover { background: #f8fbff; }
+.status-pill { display: inline-block; padding: 4px 9px; border-radius: 20px; background: #edf7f1; color: #16804a; }
+.empty-cell { padding: 30px !important; color: #8792a2 !important; }
+@media (max-width: 640px) {
+  .app-header { padding: 12px 4%; }
+  .lookup-panel { padding: 20px 16px; }
+  .lookup-form { align-items: stretch; flex-direction: column; }
+  .lookup-form button { width: 100%; }
+  .results-section { width: 94%; }
+  .customer-summary, .table-card { padding: 16px; }
+}
