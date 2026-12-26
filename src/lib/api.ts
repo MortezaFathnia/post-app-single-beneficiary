@@ -111,7 +111,8 @@ export async function apiRequest(path: string, init: RequestInit = {}): Promise<
     headers.set('Content-Type', 'application/json');
   }
 
-  let response = await fetch(apiUrl(path), {
+  const requestUrl = /^https?:\/\//i.test(path) ? path : apiUrl(path);
+  let response = await fetch(requestUrl, {
     ...init,
     headers,
     credentials: init.credentials ?? 'include',
@@ -121,7 +122,7 @@ export async function apiRequest(path: string, init: RequestInit = {}): Promise<
   if (response.status === 400 || response.status === 403) {
     const refreshedToken = await getAntiForgeryToken(true);
     headers.set(ANTI_FORGERY_HEADER, refreshedToken);
-    response = await fetch(apiUrl(path), {
+    response = await fetch(requestUrl, {
       ...init,
       headers,
       credentials: init.credentials ?? 'include',
