@@ -1,11 +1,70 @@
-import { app, BrowserWindow, session } from 'electron';
+import { app, BrowserWindow, ipcMain, net, session } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { API_BASE_URL } from './shared/api-config';
+
+type ApiRequest = {
+  url: string;
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string | null;
+};
+
+const API_ORIGIN = new URL(API_BASE_URL).origin;
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+const ALLOWED_HEADERS = new Set([
+  'accept',
+  'content-type',
+  'requestverificationtoken',
+]);
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
   app.quit();
 }
+
+ipcMain.handle('api:request', async (_event, request: ApiRequest) => {
+  if (!request || typeof request.url !== 'string') {
+    throw new Error('Invalid API request.');
+  }
+
+  const target = new URL(request.url);
+  if (target.origin !== API_ORIGIN) {
+    throw new Error('Requests to this API origin are not allowed.');
+  }
+
+  const method = String(request.method ?? 'GET').toUpperCase();
+  if (!ALLOWED_METHODS.has(method)) {
+    throw new Error('This API request method is not allowed.');
+  }
+
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers ?? {})) {
+    if (!ALLOWED_HEADERS.has(name.toLowerCase())) {
+      throw new Error(`The API request header "${name}" is not allowed.`);
+    }
+    headers.set(name, String(value));
+  }
+
+  if (request.body !== undefined && request.body !== null && typeof request.body !== 'string') {
+    throw new Error('The API request body must be text.');
+  }
+
+  const response = await net.fetch(target.toString(), {
+    method,
+    headers,
+    body: method === 'GET' || method === 'HEAD' ? undefined : request.body ?? undefined,
+    credentials: 'include',
+    redirect: 'follow',
+  });
+
+  return {
+    status: response.status,
+    statusText: response.statusText,
+    headers: Object.fromEntries(response.headers.entries()),
+    body: await response.text(),
+  };
+});
 
 const createWindow = () => {
   // Create the browser window.
@@ -50,7 +109,7 @@ app.whenReady().then(() => {
     }
 
     responseHeaders['Content-Security-Policy'] = [
-      "default-src 'self'; script-src 'self' http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://localhost:* https://localhost:* http://172.16.14.131:8007 ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
+      "default-src 'self'; script-src 'self' http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' http://localhost:* https://localhost:* ws://localhost:* ws://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none';",
     ];
 
     callback({ responseHeaders });
