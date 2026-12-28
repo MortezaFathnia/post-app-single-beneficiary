@@ -1,9 +1,12 @@
 /**
  * Central API configuration and authenticated request helper.
  *
- * Update API_BASE_URL, LOGIN_PATH, and ANTI_FORGERY_HEADER when the server changes.
+ * API calls are sent through Electron's main process. This avoids renderer
+ * browser CORS restrictions while keeping cookies in Electron's network session.
  */
-export const API_BASE_URL = 'http://172.16.14.131:8007/Dorna';
+import { API_BASE_URL } from '../shared/api-config';
+
+export { API_BASE_URL };
 export const ANTI_FORGERY_TOKEN_PATH = '/api/Account/GetAntiForgeryTokenValue';
 export const ANTI_FORGERY_HEADER = 'RequestVerificationToken';
 export const LOGIN_PATH = '/api/Account/Login';
@@ -19,6 +22,26 @@ type TokenResponse = {
   data?: unknown;
 };
 
+type ElectronApiResponse = {
+  status: number;
+  statusText: string;
+  headers: Record<string, string>;
+  body: string;
+};
+
+declare global {
+  interface Window {
+    electronAPI: {
+      apiRequest: (request: {
+        url: string;
+        method?: string;
+        headers?: Record<string, string>;
+        body?: string | null;
+      }) => Promise<ElectronApiResponse>;
+    };
+  }
+}
+
 let antiForgeryToken: string | null = null;
 let tokenRequest: Promise<string> | null = null;
 
@@ -26,6 +49,30 @@ export function apiUrl(path: string): string {
   const base = API_BASE_URL.replace(/\/+$/, '');
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${base}${normalizedPath}`;
+}
+
+async function requestThroughElectron(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  let body: string | null = null;
+
+  if (typeof init.body === 'string') {
+    body = init.body;
+  } else if (init.body !== undefined && init.body !== null) {
+    throw new Error('Only text request bodies are supported by the Electron API bridge.');
+  }
+
+  const result = await window.electronAPI.apiRequest({
+    url,
+    method: init.method ?? 'GET',
+    headers: Object.fromEntries(headers.entries()),
+    body,
+  });
+
+  return new Response(result.body, {
+    status: result.status,
+    statusText: result.statusText,
+    headers: new Headers(result.headers),
+  });
 }
 
 function findToken(value: unknown): string | null {
@@ -73,10 +120,9 @@ export async function getAntiForgeryToken(forceRefresh = false): Promise<string>
   if (tokenRequest) return tokenRequest;
 
   tokenRequest = (async () => {
-    const response = await fetch(apiUrl(ANTI_FORGERY_TOKEN_PATH), {
+    const response = await requestThroughElectron(apiUrl(ANTI_FORGERY_TOKEN_PATH), {
       method: 'GET',
       headers: { Accept: 'application/json, text/plain, */*' },
-      credentials: 'include',
     });
 
     const responseText = await response.text();
@@ -112,21 +158,13 @@ export async function apiRequest(path: string, init: RequestInit = {}): Promise<
   }
 
   const requestUrl = /^https?:\/\//i.test(path) ? path : apiUrl(path);
-  let response = await fetch(requestUrl, {
-    ...init,
-    headers,
-    credentials: init.credentials ?? 'include',
-  });
+  let response = await requestThroughElectron(requestUrl, { ...init, headers });
 
   // Refresh once if the server rejects an expired anti-forgery token.
   if (response.status === 400 || response.status === 403) {
     const refreshedToken = await getAntiForgeryToken(true);
     headers.set(ANTI_FORGERY_HEADER, refreshedToken);
-    response = await fetch(requestUrl, {
-      ...init,
-      headers,
-      credentials: init.credentials ?? 'include',
-    });
+    response = await requestThroughElectron(requestUrl, { ...init, headers });
   }
 
   return response;
