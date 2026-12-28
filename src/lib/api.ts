@@ -68,7 +68,7 @@ async function requestThroughElectron(url: string, init: RequestInit = {}): Prom
     body,
   });
 
-  return new Response(result.body, {
+  return new Response([204, 205, 304].includes(result.status) ? null : result.body, {
     status: result.status,
     statusText: result.statusText,
     headers: new Headers(result.headers),
