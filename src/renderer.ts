@@ -6,7 +6,7 @@ if (!app) throw new Error('ریشه برنامه پیدا نشد.');
 
 const API_ORIGIN = new URL(API_BASE_URL).origin;
 const CUSTOMER_INFO_PATH = '/connectedcounterparties/api/customer/GetNaturalCustomerInfo';
-const CUSTOMER_LOANS_PATH = '/connectedcounterparties/api/customer/GetLoans';
+const CUSTOMER_LOANS_PATH = '/connectedcounterparties/api/customer/GetLoansByCustomerNum';
 
 function obj(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -114,13 +114,14 @@ function renderLookup(): void {
       if (!infoResponse.ok) throw new Error(infoText || 'دریافت اطلاعات مشتری ناموفق بود.');
       const info: unknown = infoText ? JSON.parse(infoText) : null;
       const groupId = nested(info, ['groupId', 'groupID']);
-      if (groupId === undefined || groupId === null || groupId === '') throw new Error('شناسه گروه (groupId) در پاسخ اطلاعات مشتری پیدا نشد.');
-      status.textContent = 'در حال دریافت فهرست تسهیلات…';
-      const loansUrl = API_ORIGIN + CUSTOMER_LOANS_PATH + '?customerNumber=' + encodeURIComponent(customerNumber) + '&groupId=' + encodeURIComponent(String(groupId));
+      status.textContent = 'در حال دریافت فهرست تسهیلات و ضمانت‌ها…';
+      // This endpoint accepts customerNumber only (as shown in the Network request).
+      const loansUrl = API_ORIGIN + CUSTOMER_LOANS_PATH + '?customerNumber=' + encodeURIComponent(customerNumber);
       const loansResponse = await apiRequest(loansUrl);
       const loansText = await loansResponse.text();
       if (!loansResponse.ok) throw new Error(loansText || 'دریافت فهرست تسهیلات ناموفق بود.');
-      const loans = rows(loansText ? JSON.parse(loansText) : []);
+      const loansPayload: unknown = loansText ? JSON.parse(loansText) : [];
+      const loans = rows(loansPayload);
       const name = nested(info, ['fullName', 'customerName', 'name', 'naturalCustomerName']);
       const national = nested(info, ['nationalCode', 'nationalId']);
       const mobile = nested(info, ['mobile', 'mobileNumber', 'phoneNumber']);
@@ -128,11 +129,15 @@ function renderLookup(): void {
         .filter((item) => item[1] !== undefined && item[1] !== null && item[1] !== '')
         .map((item) => '<div class="customer-detail"><span>' + esc(item[0]) + '</span><strong>' + esc(item[1]) + '</strong></div>').join('');
       const body = loans.length ? loans.map((loan, index) => {
-        const dimLoan = field(loan, ['dimLoan', 'loan', 'loanInfo']);
-        const loanType = field(dimLoan, ['loanTypeDescription', 'description']) ?? field(loan, ['loanTypeDescription']);
-        return '<tr><td>' + amount(index + 1) + '</td><td>' + esc(loanType) + '</td><td>' + esc(field(loan, ['loanSerial', 'serial'])) + '</td><td>' + date(field(dimLoan, ['contractBeginDate', 'beginDate']) ?? field(loan, ['contractBeginDate'])) + '</td><td>' + date(field(dimLoan, ['contractEndDate', 'endDate']) ?? field(loan, ['contractEndDate'])) + '</td><td>' + amount(field(loan, ['acceptedAmount'])) + '</td><td>' + amount(field(loan, ['paidAmount'])) + '</td><td>' + amount(field(loan, ['remainingDebtAmount'])) + '</td><td><span class="status-pill">' + esc(statusName(field(loan, ['loanStatus', 'status']))) + '</span></td></tr>';
-      }).join('') : '<tr><td class="empty-cell" colspan="9">برای این شماره مشتری تسهیلاتی یافت نشد.</td></tr>';
-      result.innerHTML = '<div class="customer-summary"><div class="summary-title"><h2>اطلاعات مشتری</h2><span class="result-count">' + amount(loans.length) + ' تسهیلات</span></div><div class="customer-details">' + details + '</div></div><div class="table-card"><div class="table-heading"><div><h2>فهرست تسهیلات مشتری</h2><p>اطلاعات دریافتی از سامانه</p></div></div><div class="table-scroll"><table><thead><tr><th>ردیف</th><th>نوع تسهیلات</th><th>شماره سریال</th><th>تاریخ شروع قرارداد</th><th>تاریخ پایان قرارداد</th><th>مبلغ مصوب (ریال)</th><th>مبلغ پرداخت‌شده (ریال)</th><th>مانده بدهی (ریال)</th><th>وضعیت</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
+        const loanType = field(loan, ['name', 'parameterName', 'customerLabel', 'loanTypeDescription']);
+        const description = field(loan, ['description', 'appUserDescription']);
+        const amountValue = field(loan, ['parameterValue', 'acceptedAmount', 'amount']);
+        const begin = field(loan, ['startDate', 'registerDate', 'contractBeginDate']);
+        const end = field(loan, ['expireDate', 'deleteDate', 'contractEndDate']);
+        const statusValue = field(loan, ['status', 'loanStatus', 'appUserDescription']);
+        return '<tr><td>' + amount(index + 1) + '</td><td>' + esc(loanType) + '</td><td>' + esc(description) + '</td><td>' + amount(amountValue) + '</td><td>' + date(begin) + '</td><td>' + date(end) + '</td><td><span class="status-pill">' + esc(statusName(statusValue)) + '</span></td></tr>';
+      }).join('') : '<tr><td class="empty-cell" colspan="7">برای این شماره مشتری تسهیلات یا ضمانتی یافت نشد.</td></tr>';
+      result.innerHTML = '<div class="customer-summary"><div class="summary-title"><h2>اطلاعات مشتری</h2><span class="result-count">' + amount(loans.length) + ' رکورد</span></div><div class="customer-details">' + details + '</div></div><div class="table-card"><div class="table-heading"><div><h2>فهرست تسهیلات و ضمانت‌های مشتری</h2><p>دریافت از GetLoansByCustomerNum</p></div></div><div class="table-scroll"><table><thead><tr><th>ردیف</th><th>عنوان</th><th>شرح</th><th>مبلغ (ریال)</th><th>تاریخ ثبت</th><th>تاریخ اعتبار</th><th>توضیحات / وضعیت</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
       result.hidden = false;
       status.textContent = 'استعلام با موفقیت انجام شد.';
       status.className = 'form-status success';
