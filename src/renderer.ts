@@ -7,6 +7,7 @@ if (!app) throw new Error('ریشه برنامه پیدا نشد.');
 const API_ORIGIN = new URL(API_BASE_URL).origin;
 const CUSTOMER_INFO_PATH = '/connectedcounterparties/api/customer/GetNaturalCustomerInfo';
 const CUSTOMER_LOANS_PATH = '/connectedcounterparties/api/customer/GetLoansByCustomerNum';
+const RELATION_QUERY_PATH = '/connectedcounterparties/api/relation/Query';
 
 function obj(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -122,6 +123,18 @@ function renderLookup(): void {
       if (!loansResponse.ok) throw new Error(loansText || 'دریافت فهرست تسهیلات ناموفق بود.');
       const loansPayload: unknown = loansText ? JSON.parse(loansText) : [];
       const loans = rows(loansPayload);
+
+      // Fetch customer relationships/guarantees using the same query visible in DevTools.
+      status.textContent = 'در حال دریافت روابط و ضمانت‌های مشتری…';
+      const relationUrl = API_ORIGIN + RELATION_QUERY_PATH
+        + '?count=20&leftSideCustomerNumber=' + encodeURIComponent(customerNumber)
+        + '&pageNumber=1';
+      const relationResponse = await apiRequest(relationUrl);
+      const relationText = await relationResponse.text();
+      if (!relationResponse.ok) throw new Error(relationText || 'دریافت روابط مشتری ناموفق بود.');
+      const relationPayload: unknown = relationText ? JSON.parse(relationText) : [];
+      const relations = rows(relationPayload);
+
       const name = nested(info, ['fullName', 'customerName', 'name', 'naturalCustomerName']);
       const national = nested(info, ['nationalCode', 'nationalId']);
       const mobile = nested(info, ['mobile', 'mobileNumber', 'phoneNumber']);
@@ -137,7 +150,17 @@ function renderLookup(): void {
         const statusValue = field(loan, ['status', 'loanStatus', 'appUserDescription']);
         return '<tr><td>' + amount(index + 1) + '</td><td>' + esc(loanType) + '</td><td>' + esc(description) + '</td><td>' + amount(amountValue) + '</td><td>' + date(begin) + '</td><td>' + date(end) + '</td><td><span class="status-pill">' + esc(statusName(statusValue)) + '</span></td></tr>';
       }).join('') : '<tr><td class="empty-cell" colspan="7">برای این شماره مشتری تسهیلات یا ضمانتی یافت نشد.</td></tr>';
-      result.innerHTML = '<div class="customer-summary"><div class="summary-title"><h2>اطلاعات مشتری</h2><span class="result-count">' + amount(loans.length) + ' رکورد</span></div><div class="customer-details">' + details + '</div></div><div class="table-card"><div class="table-heading"><div><h2>فهرست تسهیلات و ضمانت‌های مشتری</h2><p>دریافت از GetLoansByCustomerNum</p></div></div><div class="table-scroll"><table><thead><tr><th>ردیف</th><th>عنوان</th><th>شرح</th><th>مبلغ (ریال)</th><th>تاریخ ثبت</th><th>تاریخ اعتبار</th><th>توضیحات / وضعیت</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
+      const relationBody = relations.length ? relations.map((relation, index) => {
+        const left = obj(field(relation, ['leftSideCustomer'])) ?? {};
+        const right = obj(field(relation, ['rightSideCustomer'])) ?? {};
+        const relationType = obj(field(relation, ['type'])) ?? {};
+        const leftName = [field(left, ['firstName']), field(left, ['lastName'])].filter(Boolean).join(' ');
+        const rightName = [field(right, ['firstName']), field(right, ['lastName'])].filter(Boolean).join(' ');
+        const typeName = field(relationType, ['name_faIR', 'name', 'name_enUS']);
+        const typeDescription = field(relationType, ['description']);
+        return '<tr><td>' + amount(index + 1) + '</td><td>' + esc(typeName) + '</td><td>' + esc(leftName) + '</td><td>' + esc(field(left, ['customerNumber'])) + '</td><td>' + esc(rightName) + '</td><td>' + esc(field(right, ['customerNumber'])) + '</td><td>' + amount(field(relation, ['parameterValue'])) + '</td><td>' + date(field(relation, ['registerDate'])) + '</td><td>' + date(field(relation, ['expireDate'])) + '</td><td>' + esc(typeDescription) + '</td><td>' + esc(field(relation, ['appUserDescription'])) + '</td></tr>';
+      }).join('') : '<tr><td class="empty-cell" colspan="11">رابطه یا ضمانتی برای این مشتری یافت نشد.</td></tr>';
+      result.innerHTML = '<div class="customer-summary"><div class="summary-title"><h2>اطلاعات مشتری</h2><span class="result-count">' + amount(relations.length) + ' رابطه · ' + amount(loans.length) + ' تسهیلات</span></div><div class="customer-details">' + details + '</div></div><div class="table-card"><div class="table-heading"><div><h2>روابط و ضمانت‌های مشتری</h2><p>دریافت از connectedcounterparties/api/relation/Query</p></div></div><div class="table-scroll"><table><thead><tr><th>ردیف</th><th>نوع رابطه</th><th>مشتری اول (ضامن)</th><th>شماره مشتری اول</th><th>مشتری دوم (مضمون‌عنه)</th><th>شماره مشتری دوم</th><th>مبلغ ضمانت (ریال)</th><th>تاریخ ثبت</th><th>تاریخ انقضا</th><th>شرح رابطه</th><th>وضعیت</th></tr></thead><tbody>' + relationBody + '</tbody></table></div></div><div class="table-card"><div class="table-heading"><div><h2>فهرست تسهیلات مشتری</h2><p>دریافت از GetLoansByCustomerNum</p></div></div><div class="table-scroll"><table><thead><tr><th>ردیف</th><th>عنوان</th><th>شرح</th><th>مبلغ (ریال)</th><th>تاریخ ثبت</th><th>تاریخ اعتبار</th><th>توضیحات / وضعیت</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
       result.hidden = false;
       status.textContent = 'استعلام با موفقیت انجام شد.';
       status.className = 'form-status success';
