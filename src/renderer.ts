@@ -110,36 +110,28 @@ function renderLookup(): void {
     const result = document.querySelector<HTMLElement>('#customer-result')!;
     result.hidden = true;
     try {
-      const infoResponse = await apiRequest(API_ORIGIN + CUSTOMER_INFO_PATH + '?customerNumber=' + encodeURIComponent(customerNumber));
-      const infoText = await infoResponse.text();
-      if (!infoResponse.ok) throw new Error(infoText || 'دریافت اطلاعات مشتری ناموفق بود.');
-      const info: unknown = infoText ? JSON.parse(infoText) : null;
-      const groupId = nested(info, ['groupId', 'groupID']);
-      status.textContent = 'در حال دریافت فهرست تسهیلات و ضمانت‌ها…';
-      // This endpoint accepts customerNumber only (as shown in the Network request).
+      // Exactly two business API requests are made for the entered customer number.
+      // Run them in parallel: loans and customer relationships/guarantees.
+      status.textContent = 'در حال دریافت تسهیلات و روابط مشتری…';
       const loansUrl = API_ORIGIN + CUSTOMER_LOANS_PATH + '?customerNumber=' + encodeURIComponent(customerNumber);
-      const loansResponse = await apiRequest(loansUrl);
-      const loansText = await loansResponse.text();
-      if (!loansResponse.ok) throw new Error(loansText || 'دریافت فهرست تسهیلات ناموفق بود.');
-      const loansPayload: unknown = loansText ? JSON.parse(loansText) : [];
-      const loans = rows(loansPayload);
-
-      // Fetch customer relationships/guarantees using the same query visible in DevTools.
-      status.textContent = 'در حال دریافت روابط و ضمانت‌های مشتری…';
       const relationUrl = API_ORIGIN + RELATION_QUERY_PATH
         + '?count=20&leftSideCustomerNumber=' + encodeURIComponent(customerNumber)
         + '&pageNumber=1';
-      const relationResponse = await apiRequest(relationUrl);
-      const relationText = await relationResponse.text();
+      const [loansResponse, relationResponse] = await Promise.all([
+        apiRequest(loansUrl),
+        apiRequest(relationUrl),
+      ]);
+      const [loansText, relationText] = await Promise.all([
+        loansResponse.text(),
+        relationResponse.text(),
+      ]);
+      if (!loansResponse.ok) throw new Error(loansText || 'دریافت فهرست تسهیلات ناموفق بود.');
       if (!relationResponse.ok) throw new Error(relationText || 'دریافت روابط مشتری ناموفق بود.');
+      const loansPayload: unknown = loansText ? JSON.parse(loansText) : [];
       const relationPayload: unknown = relationText ? JSON.parse(relationText) : [];
+      const loans = rows(loansPayload);
       const relations = rows(relationPayload);
-
-      const name = nested(info, ['fullName', 'customerName', 'name', 'naturalCustomerName']);
-      const national = nested(info, ['nationalCode', 'nationalId']);
-      const mobile = nested(info, ['mobile', 'mobileNumber', 'phoneNumber']);
-      const details = [['شماره مشتری', customerNumber], ['نام مشتری', name], ['کد ملی', national], ['شماره همراه', mobile], ['شناسه گروه', groupId]]
-        .filter((item) => item[1] !== undefined && item[1] !== null && item[1] !== '')
+      const details = [['شماره مشتری', customerNumber]]
         .map((item) => '<div class="customer-detail"><span>' + esc(item[0]) + '</span><strong>' + esc(item[1]) + '</strong></div>').join('');
       const body = loans.length ? loans.map((loan, index) => {
         const loanType = field(loan, ['name', 'parameterName', 'customerLabel', 'loanTypeDescription']);
